@@ -1,0 +1,8 @@
+.DS_Store
+*.dylib
+*.o
+*.so
+__pycache__/
+*.pyc
+*.bak
+*.gputrace/

@@ -1,0 +1,27 @@
+LIBRARY D3DCOMPILER_46.dll
+EXPORTS
+    D3DAssemble=D3DCOMPILER_46_real.D3DAssemble @1
+    DebugSetMute=D3DCOMPILER_46_real.DebugSetMute @2
+    D3DCompile2=D3DCOMPILER_46_real.D3DCompile2 @3
+    D3DCompile @4
+    D3DCompileFromFile @5
+    D3DCompressShaders=D3DCOMPILER_46_real.D3DCompressShaders @6
+    D3DCreateBlob=D3DCOMPILER_46_real.D3DCreateBlob @7
+    D3DDecompressShaders=D3DCOMPILER_46_real.D3DDecompressShaders @8
+    D3DDisassemble10Effect=D3DCOMPILER_46_real.D3DDisassemble10Effect @9
+    D3DDisassemble11Trace=D3DCOMPILER_46_real.D3DDisassemble11Trace @10
+    D3DDisassemble=D3DCOMPILER_46_real.D3DDisassemble @11
+    D3DDisassembleRegion=D3DCOMPILER_46_real.D3DDisassembleRegion @12
+    D3DGetBlobPart=D3DCOMPILER_46_real.D3DGetBlobPart @13
+    D3DGetDebugInfo=D3DCOMPILER_46_real.D3DGetDebugInfo @14
+    D3DGetInputAndOutputSignatureBlob=D3DCOMPILER_46_real.D3DGetInputAndOutputSignatureBlob @15
+    D3DGetInputSignatureBlob=D3DCOMPILER_46_real.D3DGetInputSignatureBlob @16
+    D3DGetOutputSignatureBlob=D3DCOMPILER_46_real.D3DGetOutputSignatureBlob @17
+    D3DGetTraceInstructionOffsets=D3DCOMPILER_46_real.D3DGetTraceInstructionOffsets @18
+    D3DPreprocess=D3DCOMPILER_46_real.D3DPreprocess @19
+    D3DReadFileToBlob=D3DCOMPILER_46_real.D3DReadFileToBlob @20
+    D3DReflect=D3DCOMPILER_46_real.D3DReflect @21
+    D3DReturnFailure1=D3DCOMPILER_46_real.D3DReturnFailure1 @22
+    D3DSetBlobPart=D3DCOMPILER_46_real.D3DSetBlobPart @23
+    D3DStripShader=D3DCOMPILER_46_real.D3DStripShader @24
+    D3DWriteBlobToFile=D3DCOMPILER_46_real.D3DWriteBlobToFile @25

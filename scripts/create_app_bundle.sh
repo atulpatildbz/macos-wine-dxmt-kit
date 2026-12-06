@@ -77,6 +77,9 @@ ${ICON_KEY}	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>LSMinimumSystemVersion</key><string>13.0</string>
 	<key>NSHighResolutionCapable</key><true/>
 	<key>LSApplicationCategoryType</key><string>public.app-category.games</string>
+	<key>LSSupportsGameMode</key><true/>
+	<key>NSAppSleepDisabled</key><true/>
+	<key>NSSupportsAutomaticGraphicsSwitching</key><false/>
 </dict>
 </plist>
 EOF
@@ -89,6 +92,9 @@ export WINEPREFIX="${PREFIX_DIR}"
 export WINEDLLOVERRIDES="${OVERRIDES}"
 export WINEDEBUG=-all
 export DXMT_LOG_LEVEL=none
+export DXMT_SHADER_CACHE=1
+export VK_ICD_FILENAMES=/dev/null
+export MVK_CONFIG_LOG_LEVEL=0
 if [[ -f "\$RUNTIME/lib/libdxmt_view_fix.dylib" ]]; then
   export DYLD_INSERT_LIBRARIES="\$RUNTIME/lib/libdxmt_view_fix.dylib"
 fi

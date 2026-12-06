@@ -7,10 +7,11 @@ A reusable toolkit and engineering playbook for running Direct3D 10/11 Windows g
 | Path | Purpose |
 |---|---|
 | `patches/winemac/dxmt_export.c` | Minimal 5-hook `macdrv_functions` export for upstream Wine 11.x `winemac.drv` so DXMT can attach a `CAMetalLayer` to Wine windows |
-| `shims/dxmt_view_fix.m` + `shims/Makefile` | Tiny `DYLD_INSERT_LIBRARIES` Objective-C shim (`libdxmt_view_fix.dylib`) that prevents Wine from hiding the `WineContentView` hosting `WineMetalView` (fixes black-screen rendering) |
+| `shims/dxmt_view_fix.m` + `shims/Makefile` | Tiny `DYLD_INSERT_LIBRARIES` Objective-C shim (`libdxmt_view_fix.dylib`) that fixes Wine's hidden `WineContentView` black screen, skips `wineserver`, and paces `CAMetalLayer` to the display's native refresh rate (`DXMT_MAX_FPS`) |
+| `shims/d3dcompiler_cache.c` + `shims/d3dcompiler_46.def` | Optional 32-bit Windows proxy DLL that caches `D3DCompile` / `D3DCompileFromFile` HLSL → DXBC bytecode on disk (`%LOCALAPPDATA%\d3dcompiler_cache`) so games don't recompile HLSL on every launch |
 | `scripts/set_nx_compat.py` | Audits PE headers (`NX_COMPAT`, `LAA`, `ASLR`) and safely sets `NX_COMPAT` on legacy 32-bit DLLs/EXEs to eliminate Rosetta RWX slowdowns |
-| `scripts/tune_prefix.py` | Sandboxes a Wine prefix (removes `Z:` drive), optionally disables unneeded background Wine services (`Eventlog`, `winebus`), and strips disabled `gecko`/`mono` from a private runtime |
-| `scripts/create_app_bundle.sh` | Generates an ad-hoc signed macOS `.app` launcher bundle in `~/Applications` wired to a shared runtime, isolated prefix, and `libdxmt_view_fix.dylib` |
+| `scripts/tune_prefix.py` | Sandboxes a Wine prefix (removes `Z:` drive), optionally disables unneeded background Wine services (`Eventlog`, `winebus`), APFS clone-deduplicates identical DLLs (`--dedup-dlls`), and strips disabled `gecko`/`mono` |
+| `scripts/create_app_bundle.sh` | Generates an ad-hoc signed macOS `.app` launcher bundle in `~/Applications` with Apple Silicon Game Mode (`LSSupportsGameMode`), `VK_ICD_FILENAMES=/dev/null` (skips redundant MoltenVK probes for DXMT titles), `DXMT_SHADER_CACHE=1`, and `libdxmt_view_fix.dylib` |
 | `scripts/inspect_cocoa_views.sh` | Attaches `lldb` to a live Wine process and dumps its `NSWindow` / `NSView` / `CAMetalLayer` subtree (visibility, frames, hidden flags) |
 | `docs/troubleshooting.md` | Profiling (`sample`, `vmmap`, `lsof`), Metal frame trace inspection, VSync/fullscreen pitfalls, and sync (`msync`) notes |
 
@@ -38,14 +39,28 @@ Avoid Wine's legacy OpenGL backend on macOS. Match the game's graphics API direc
    - `x86_64-windows/{d3d10core,d3d11,dxgi,winemetal}.dll`
 3. If your Wine build does not already export `_macdrv_functions` in `winemac.so` (check with `nm -gU winemac.so | grep macdrv_functions`), add `patches/winemac/dxmt_export.c` to `dlls/winemac.drv/Makefile.in` in the matching Wine source tree, build `dlls/winemac.drv/winemac.so`, strip it (`strip -x`), ad-hoc sign it (`codesign -f -s -`), and copy it into `runtime/wine/lib/wine/x86_64-unix/winemac.so`.
 
-### 2. Build the Cocoa view visibility shim
+### 2. Build the Cocoa view visibility & frame pacing shim
 
-Upstream Wine 11.x can call `setHidden:YES` on the nested `WineContentView` hosting `WineMetalView` after a display mode switch, producing a solid black screen even while DXMT actively presents Metal frames. Build and install `libdxmt_view_fix.dylib`:
+Upstream Wine 11.x can call `setHidden:YES` on the nested `WineContentView` hosting `WineMetalView` after a display mode switch (producing a black screen), and games passing `SyncInterval=0` can spin Metal at 1,500+ FPS. Build and install `libdxmt_view_fix.dylib`:
 
 ```bash
 make -C shims
 cp shims/libdxmt_view_fix.dylib ~/Games/Runtime/wine/lib/
 ```
+
+It auto-locks `CAMetalLayer` to your main display's refresh rate (e.g. 120 Hz on ProMotion, 60 Hz on standard panels). Override with `DXMT_MAX_FPS=60` (or `DXMT_MAX_FPS=0` for uncapped).
+
+### 2b. (Optional) Cache runtime HLSL shader compilation (`d3dcompiler_46.dll`)
+
+Games that compile HLSL shaders at every launch via native `d3dcompiler_46.dll` pay 1–3+ seconds of CPU work and compiler heap allocation on every startup. If `mingw-w64` is installed (`brew install mingw-w64`), build the disk-cache proxy:
+
+```bash
+make -C shims d3dcompiler-cache
+mv /path/to/game/d3dcompiler_46.dll /path/to/game/D3DCOMPILER_46_real.dll
+cp shims/d3dcompiler_46.dll /path/to/game/d3dcompiler_46.dll
+```
+
+Disable anytime with `D3DCOMPILER_CACHE=0` or inspect hit/miss counts with `D3DCOMPILER_CACHE_LOG=1`.
 
 ### 3. Fix missing `NX_COMPAT` flags on legacy 32-bit binaries
 
